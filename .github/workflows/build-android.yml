@@ -63,7 +63,7 @@ jobs:
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           source = manifest.read_text(encoding="utf-8")
-          pattern = r'<activity\\b[^>]*android:name="\\.MainActivity"[^>]*>'
+          pattern = r'<activity\b[^>]*android:name="\.MainActivity"[^>]*>'
           match = re.search(pattern, source)
 
           if not match:
