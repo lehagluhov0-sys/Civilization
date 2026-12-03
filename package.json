@@ -1,0 +1,16 @@
+{
+  "name": "civilization-android",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Android wrapper and cloud build configuration for Civilization",
+  "scripts": {
+    "build:android": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0"
+  }
+}
