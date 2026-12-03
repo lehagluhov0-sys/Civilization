@@ -63,22 +63,18 @@ jobs:
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           source = manifest.read_text(encoding="utf-8")
+          pattern = r'<activity\\b[^>]*android:name="\\.MainActivity"[^>]*>'
+          match = re.search(pattern, source)
 
-          def set_orientation(match):
-              tag = match.group(0)
-              if "android:screenOrientation=" not in tag:
-                  tag = tag[:-1] + ' android:screenOrientation="landscape">'
-              return tag
-
-          updated, count = re.subn(
-              r'<activity\\b(?=[^>]*android:name=["\\']\\.MainActivity["\\'])[^>]*>',
-              set_orientation,
-              source,
-              count=1
-          )
-          if count != 1:
+          if not match:
               raise SystemExit("Could not locate the Capacitor MainActivity in AndroidManifest.xml")
-          manifest.write_text(updated, encoding="utf-8")
+
+          tag = match.group(0)
+          if "android:screenOrientation=" not in tag:
+              updated_tag = tag[:-1] + ' android:screenOrientation="landscape">'
+              source = source[:match.start()] + updated_tag + source[match.end():]
+
+          manifest.write_text(source, encoding="utf-8")
           PY
 
       - name: Sync web assets with Android
