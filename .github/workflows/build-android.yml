@@ -1,0 +1,99 @@
+name: Build Civilization Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "css/**"
+      - "js/**"
+      - "assets/**"
+      - "package.json"
+      - "capacitor.config.ts"
+      - ".github/workflows/build-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-37" "build-tools;36.0.0"
+
+      - name: Install Capacitor
+        run: npm install --no-audit --no-fund
+
+      - name: Prepare offline game files
+        run: |
+          mkdir -p www
+          cp index.html www/
+          cp -R css js assets www/
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Set landscape orientation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text(encoding="utf-8")
+
+          def set_orientation(match):
+              tag = match.group(0)
+              if "android:screenOrientation=" not in tag:
+                  tag = tag[:-1] + ' android:screenOrientation="landscape">'
+              return tag
+
+          updated, count = re.subn(
+              r'<activity\\b(?=[^>]*android:name=["\\']\\.MainActivity["\\'])[^>]*>',
+              set_orientation,
+              source,
+              count=1
+          )
+          if count != 1:
+              raise SystemExit("Could not locate the Capacitor MainActivity in AndroidManifest.xml")
+          manifest.write_text(updated, encoding="utf-8")
+          PY
+
+      - name: Sync web assets with Android
+        run: npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Civilization-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
